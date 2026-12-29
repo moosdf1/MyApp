@@ -1,0 +1,80 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - run: |
+          mkdir Sources
+          cat > Sources/App.swift <<'EOF'
+          import SwiftUI
+
+          @main
+          struct MyApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      ContentView().environment(\.layoutDirection, .rightToLeft)
+                  }
+              }
+          }
+
+          struct ContentView: View {
+              @AppStorage("tasks") private var saved = ""
+              @State private var text = ""
+
+              private var items: [String] {
+                  saved.split(separator: "\n").map(String.init)
+              }
+
+              var body: some View {
+                  NavigationStack {
+                      List {
+                          HStack {
+                              TextField("مهمة جديدة", text: $text).onSubmit(add)
+                              Button("إضافة", action: add).buttonStyle(.borderless)
+                          }
+                          ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                              Text(item)
+                          }
+                          .onDelete { offsets in
+                              var list = items
+                              list.remove(atOffsets: offsets)
+                              saved = list.joined(separator: "\n")
+                          }
+                      }
+                      .navigationTitle("مهامي")
+                  }
+              }
+
+              private func add() {
+                  guard !text.isEmpty else { return }
+                  saved = ([text] + items).joined(separator: "\n")
+                  text = ""
+              }
+          }
+          EOF
+          cat > project.yml <<'EOF'
+          name: MyApp
+          targets:
+            MyApp:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources: [Sources]
+              settings:
+                PRODUCT_BUNDLE_IDENTIFIER: com.example.myapp
+                GENERATE_INFOPLIST_FILE: YES
+                INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                MARKETING_VERSION: "1.0"
+                CURRENT_PROJECT_VERSION: "1"
+          EOF
+      - run: brew install xcodegen && xcodegen generate
+      - run: |
+          xcodebuild -project MyApp.xcodeproj -target MyApp -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -r build/Release-iphoneos/MyApp.app Payload/
+          zip -r MyApp.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyApp-ipa
+          path: MyApp.ipa
