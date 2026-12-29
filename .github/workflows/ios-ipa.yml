@@ -1,0 +1,36 @@
+name: Build Gilded iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Prepare app resources
+        run: sh ios/prepare-web-assets.sh
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project ios/Gilded.xcodeproj \
+            -scheme Gilded \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Gilded.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Gilded-unsigned.ipa" Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gilded-unsigned-IPA
+          path: Gilded-unsigned.ipa
+          if-no-files-found: error
