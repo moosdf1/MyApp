@@ -13,10 +13,12 @@ jobs:
           import SwiftUI
 
           let gold = Color(red: 0.72, green: 0.6, blue: 0.35)
+          let mine = "https://github.com/moosdf1/MyApp/releases/download/"
 
           struct Item: Codable, Identifiable {
               var id: String { name }
               let name, category, version, info, icon: String
+              let file: String?
           }
 
           @main
@@ -31,52 +33,29 @@ jobs:
               }
           }
 
-          struct Icon: View {
-              let url: String
-              var body: some View {
-                  AsyncImage(url: URL(string: url)) { image in
-                      image.resizable().scaledToFill()
-                  } placeholder: {
-                      Image(systemName: "app.fill").resizable().foregroundStyle(gold)
-                  }
-                  .frame(width: 56, height: 56)
-                  .clipShape(RoundedRectangle(cornerRadius: 12))
-              }
-          }
-
           struct ContentView: View {
               @State private var items: [Item] = []
               @State private var search = ""
-              @State private var category = "الكل"
               @State private var status = "جاري التحميل..."
 
               var body: some View {
                   NavigationStack {
                       List {
-                          Picker("التصنيف", selection: $category) {
-                              ForEach(["الكل"] + Set(items.map(\.category)).sorted(), id: \.self) { Text($0) }
-                          }
                           if items.isEmpty { Text(status) }
                           ForEach(items.filter {
-                              (category == "الكل" || $0.category == category) &&
-                              (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
+                              search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
                           }) { item in
-                              NavigationLink {
-                                  VStack(spacing: 16) {
-                                      Icon(url: item.icon)
-                                      Text(item.name).font(.title.bold())
-                                      Text(item.category + " • " + item.version).foregroundStyle(gold)
-                                      Text(item.info).multilineTextAlignment(.center)
-                                      Spacer()
+                              HStack {
+                                  VStack(alignment: .leading) {
+                                      Text(item.name).bold()
+                                      Text(item.info + " • " + item.version)
+                                          .font(.caption)
+                                          .foregroundStyle(.secondary)
                                   }
-                                  .padding()
-                              } label: {
-                                  HStack {
-                                      Icon(url: item.icon)
-                                      VStack(alignment: .leading) {
-                                          Text(item.name).bold()
-                                          Text(item.info).font(.caption).foregroundStyle(.secondary)
-                                      }
+                                  Spacer()
+                                  if let file = item.file, file.hasPrefix(mine), let url = URL(string: file) {
+                                      Link("تحميل", destination: url)
+                                          .buttonStyle(.borderedProminent)
                                   }
                               }
                           }
@@ -114,8 +93,8 @@ jobs:
                 GENERATE_INFOPLIST_FILE: YES
                 INFOPLIST_KEY_CFBundleDisplayName: معرضي
                 INFOPLIST_KEY_UILaunchScreen_Generation: YES
-                MARKETING_VERSION: "1.0"
-                CURRENT_PROJECT_VERSION: "1"
+                MARKETING_VERSION: "1.1"
+                CURRENT_PROJECT_VERSION: "2"
           EOF
       - run: brew install xcodegen && xcodegen generate
       - run: |
