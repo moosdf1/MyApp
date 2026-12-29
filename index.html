@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090f19" />
+    <title>Gilded — Independent App Catalog</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Gilded home"><span class="brand-mark">G</span><span>gilded<span class="brand-dot">.</span></span></a>
+        <p class="side-label">DISCOVER</p>
+        <nav class="side-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-view="discover"><span>⌂</span> Discover</button>
+          <button class="nav-item" data-view="library"><span>▤</span> My library</button>
+          <button class="nav-item" data-view="favorites"><span>♡</span> Favorites</button>
+        </nav>
+        <div class="side-bottom">
+          <div class="side-note"><span class="note-icon">✦</span><strong>Your own app shelf.</strong><p>A home for the apps you love.</p></div>
+          <button class="nav-item admin-link" id="open-publisher"><span>＋</span> Publish an app</button>
+          <div class="profile"><div class="avatar">Y</div><div><strong>Your workspace</strong><small>Personal catalog</small></div><span class="profile-dots">···</span></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">G</span> gilded<span class="brand-dot">.</span></div>
+          <div class="breadcrumb">App catalog <span>/</span> <b id="page-title">Discover</b></div>
+          <div class="top-actions">
+            <button class="icon-button" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">☼</button>
+            <button class="avatar small-avatar" aria-label="Your profile">Y</button>
+          </div>
+        </header>
+
+        <section class="welcome-row">
+          <div><p class="eyebrow">YOUR PRIVATE APP SHELF</p><h1 id="welcome-title">Find your next <span>favorite.</span></h1><p class="welcome-copy">A little home for independent apps, hand-picked for you.</p></div>
+          <button class="button button-gold publish-top" id="open-publisher-top"><span>＋</span> Publish an app</button>
+        </section>
+
+        <section class="toolbar" aria-label="Catalog filters">
+          <label class="search-box"><span class="search-icon">⌕</span><input id="search-input" type="search" placeholder="Search apps..." autocomplete="off" /><kbd>⌘ K</kbd></label>
+          <div class="filter-row">
+            <div class="category-pills" id="category-pills">
+              <button class="pill selected" data-category="All">All apps <span id="all-count">0</span></button>
+              <button class="pill" data-category="Productivity">Productivity</button>
+              <button class="pill" data-category="Utilities">Utilities</button>
+              <button class="pill" data-category="Games">Games</button>
+              <button class="pill" data-category="Lifestyle">Lifestyle</button>
+            </div>
+            <select id="sort-select" aria-label="Sort apps">
+              <option value="featured">Featured</option>
+              <option value="newest">Recently added</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="featured-card" id="featured-card">
+          <div class="featured-copy"><div class="feature-tag"><span>✦</span> EDITOR'S PICK</div><h2>Small apps.<br />Big ideas.</h2><p>Discover thoughtfully made apps from independent creators.</p><button class="button button-outline" id="browse-button">Explore the collection <span>→</span></button></div>
+          <div class="feature-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="feature-gem">✳</div><div class="feature-spark spark-one">✦</div><div class="feature-spark spark-two">✧</div></div>
+          <div class="feature-index">01 <span>/</span> 03</div>
+        </section>
+
+        <div class="section-heading"><div><p class="eyebrow" id="list-eyebrow">MADE FOR YOUR HOME SCREEN</p><h2 id="list-title">Explore apps <span id="visible-count"></span></h2></div><button class="text-button" id="clear-filters">Clear filters <span>↗</span></button></div>
+        <section class="app-grid" id="app-grid" aria-live="polite"></section>
+        <section class="empty-state hidden" id="empty-state"><div class="empty-icon">⌕</div><h3>No apps found</h3><p>Try a different search or category.</p><button class="button button-outline" id="reset-search">Clear search</button></section>
+        <footer class="footer"><span>© 2025 Gilded Catalog</span><span>Made for curious people <b>✦</b></span><button id="distribution-note">About iOS installation</button></footer>
+      </main>
+    </div>
+
+    <dialog id="publisher-dialog" class="modal">
+      <form id="app-form" class="modal-card" novalidate>
+        <div class="modal-heading"><div><p class="eyebrow">CREATOR STUDIO</p><h2 id="form-title">Publish an app</h2><p>Add your app details and release files to your catalog.</p></div><button type="button" class="close-button" data-close aria-label="Close">×</button></div>
+        <div class="form-grid">
+          <label class="field full"><span>App name <i>*</i></span><input id="app-name" name="name" placeholder="e.g. Daylight" required maxlength="60" /></label>
+          <label class="field"><span>Version <i>*</i></span><input id="app-version" name="version" placeholder="1.0.0" required maxlength="24" /></label>
+          <label class="field"><span>Category</span><select id="app-category" name="category"><option>Productivity</option><option>Utilities</option><option>Games</option><option>Lifestyle</option><option>Education</option><option>Other</option></select></label>
+          <label class="field full"><span>Short description <i>*</i></span><textarea id="app-description" name="description" rows="3" maxlength="240" placeholder="What makes this app special?" required></textarea><small>Up to 240 characters</small></label>
+          <label class="field"><span>App icon</span><input id="app-icon" type="file" accept="image/png,image/jpeg,image/webp" class="file-input" /><small>PNG, JPG or WebP</small></label>
+          <label class="field"><span>Screenshots</span><input id="app-screenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple class="file-input" /><small>Choose up to 5 images</small></label>
+          <label class="field full"><span>IPA file</span><input id="app-ipa" type="file" accept=".ipa,application/octet-stream" class="file-input" /><small id="ipa-help">Select a signed .ipa file. Large files are saved in this browser.</small></label>
+          <label class="field full"><span>Install manifest URL <small>(optional)</small></span><input id="app-manifest" type="url" placeholder="https://your-domain.com/app/manifest.plist" /><small>For supported iOS OTA installation, provide a valid HTTPS manifest and hosted IPA.</small></label>
+        </div>
+        <p class="form-error hidden" id="form-error" role="alert"></p>
+        <div class="modal-footer"><span class="local-note">Saved to this browser's catalog</span><button type="button" class="button button-quiet" data-close>Cancel</button><button type="submit" class="button button-gold" id="save-app-button">Publish app <span>→</span></button></div>
+      </form>
+    </dialog>
+
+    <dialog id="detail-dialog" class="modal">
+      <article class="modal-card detail-card">
+        <button type="button" class="close-button detail-close" data-close aria-label="Close">×</button>
+        <div id="detail-content"></div>
+      </article>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
