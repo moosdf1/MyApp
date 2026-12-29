@@ -1,0 +1,129 @@
+name: Store IPA
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/store.yml"]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - run: |
+          mkdir Sources
+          cat > Sources/App.swift <<'EOF'
+          import SwiftUI
+
+          let gold = Color(red: 0.72, green: 0.6, blue: 0.35)
+
+          struct Item: Codable, Identifiable {
+              var id: String { name }
+              let name, category, version, info, icon: String
+          }
+
+          @main
+          struct StoreApp: App {
+              var body: some Scene {
+                  WindowGroup {
+                      ContentView()
+                          .environment(\.layoutDirection, .rightToLeft)
+                          .preferredColorScheme(.dark)
+                          .tint(gold)
+                  }
+              }
+          }
+
+          struct Icon: View {
+              let url: String
+              var body: some View {
+                  AsyncImage(url: URL(string: url)) { image in
+                      image.resizable().scaledToFill()
+                  } placeholder: {
+                      Image(systemName: "app.fill").resizable().foregroundStyle(gold)
+                  }
+                  .frame(width: 56, height: 56)
+                  .clipShape(RoundedRectangle(cornerRadius: 12))
+              }
+          }
+
+          struct ContentView: View {
+              @State private var items: [Item] = []
+              @State private var search = ""
+              @State private var category = "الكل"
+              @State private var status = "جاري التحميل..."
+
+              var body: some View {
+                  NavigationStack {
+                      List {
+                          Picker("التصنيف", selection: $category) {
+                              ForEach(["الكل"] + Set(items.map(\.category)).sorted(), id: \.self) { Text($0) }
+                          }
+                          if items.isEmpty { Text(status) }
+                          ForEach(items.filter {
+                              (category == "الكل" || $0.category == category) &&
+                              (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search))
+                          }) { item in
+                              NavigationLink {
+                                  VStack(spacing: 16) {
+                                      Icon(url: item.icon)
+                                      Text(item.name).font(.title.bold())
+                                      Text(item.category + " • " + item.version).foregroundStyle(gold)
+                                      Text(item.info).multilineTextAlignment(.center)
+                                      Spacer()
+                                  }
+                                  .padding()
+                              } label: {
+                                  HStack {
+                                      Icon(url: item.icon)
+                                      VStack(alignment: .leading) {
+                                          Text(item.name).bold()
+                                          Text(item.info).font(.caption).foregroundStyle(.secondary)
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                      .navigationTitle("معرضي")
+                      .searchable(text: $search, prompt: "ابحث في التطبيقات")
+                      .refreshable { await load() }
+                      .task { await load() }
+                  }
+              }
+
+              private func load() async {
+                  let url = URL(string: "https://raw.githubusercontent.com/moosdf1/MyApp/main/apps.json")!
+                  let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+                  do {
+                      let (data, _) = try await URLSession.shared.data(for: request)
+                      items = try JSONDecoder().decode([Item].self, from: data)
+                      status = "لا توجد تطبيقات"
+                  } catch {
+                      status = "تعذر تحميل القائمة"
+                  }
+              }
+          }
+          EOF
+          cat > project.yml <<'EOF'
+          name: Store
+          targets:
+            Store:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources: [Sources]
+              settings:
+                PRODUCT_BUNDLE_IDENTIFIER: com.example.store
+                GENERATE_INFOPLIST_FILE: YES
+                INFOPLIST_KEY_CFBundleDisplayName: معرضي
+                INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                MARKETING_VERSION: "1.0"
+                CURRENT_PROJECT_VERSION: "1"
+          EOF
+      - run: brew install xcodegen && xcodegen generate
+      - run: |
+          xcodebuild -project Store.xcodeproj -target Store -configuration Release -sdk iphoneos SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -r build/Release-iphoneos/Store.app Payload/
+          zip -r Store.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Store-ipa
+          path: Store.ipa
